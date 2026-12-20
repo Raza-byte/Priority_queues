@@ -18,6 +18,8 @@
   pre { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; line-height: 1.25; background: #f6f7f9; border: 1px solid #e1e4e8; padding: 4px 6px; margin: 3px 0 5px 0; white-space: pre; }
   .cols { display: flex; gap: 8px; }
   .cols > div { flex: 1; min-width: 0; }
+  .cols > div.wide { flex: 1.35; }
+  .cols pre { font-size: 7.6pt; }
   figure { margin: 5px 0 7px 0; page-break-inside: avoid; }
   figure img { width: 100%; display: block; }
   figcaption { font-size: 8.6pt; color: #333; margin-top: 2px; }
@@ -72,23 +74,29 @@ BUILD(items):   A &larr; copy(items)</pre></div>
      mid &larr; &lfloor;(lo+hi)/2&rfloor;
      if A[mid] &gt; e: lo &larr; mid+1
      else: hi &larr; mid
-  A.insert(lo, e)   // shifts |A|-lo refs
-EXTRACT-MIN(A): return A.pop()  // last
-BUILD(items): A &larr; sort(items, desc)</pre></div>
-<div><h3>Binary min-heap (0-indexed)</h3>
-<pre>INSERT(A, e): A.append(e); SIFT-UP(A,|A|-1)
+  A.insert(lo, e)  // shift |A|-lo
 EXTRACT-MIN(A):
-  last &larr; A.pop(); if |A|=0: return last
+  return A.pop()   // last = min
+BUILD(items): A &larr; sort(items, desc)</pre></div>
+<div class="wide"><h3>Binary min-heap (0-indexed)</h3>
+<pre>INSERT(A, e):
+  A.append(e); SIFT-UP(A, |A|-1)
+EXTRACT-MIN(A):
+  last &larr; A.pop()
+  if |A| = 0: return last
   top &larr; A[0]; A[0] &larr; last
   SIFT-DOWN(A, 0); return top
 SIFT-DOWN(A, i):  e &larr; A[i]; c &larr; 2i+1
   while c &lt; |A|:
-    if c+1&lt;|A| and A[c+1]&lt;A[c]: c &larr; c+1
-    if A[c] &lt; e: A[i]&larr;A[c]; i&larr;c; c&larr;2i+1
+    if c+1 &lt; |A| and A[c+1] &lt; A[c]:
+       c &larr; c+1
+    if A[c] &lt; e:
+       A[i] &larr; A[c]; i &larr; c; c &larr; 2i+1
     else: break
   A[i] &larr; e
 BUILD(items): A &larr; items
-  for i &larr; &lfloor;|A|/2&rfloor;-1 downto 0: SIFT-DOWN(A,i)</pre></div>
+  for i &larr; &lfloor;|A|/2&rfloor;-1 downto 0:
+     SIFT-DOWN(A, i)</pre></div>
 </div>
 <p class="small">SIFT-UP mirrors SIFT-DOWN: it moves the parent at <code>&lfloor;(i-1)/2&rfloor;</code> down while the new entry is smaller. Both sifts use the
 "hole" technique, which does one assignment per level instead of a three-way swap. Design choices: the sorted array is kept in <i>descending</i>
@@ -119,7 +127,7 @@ Among equal priorities, the earliest arrival therefore leaves first, whatever th
 <li>a structural-invariant check after every operation;</li>
 <li><b>200 seeded random operation sequences plus a long burst-stress sequence</b> in which every extract of every structure must equal the
 <code>heapq</code> reference;</li>
-<li>the 10-patient case-study trace (§6).</li>
+<li>the 10-patient case-study trace (§7).</li>
 </ul></p>
 
 <h2>4. Complexity Analysis Linked to the Implementation</h2>
@@ -146,7 +154,140 @@ for a total of O(n&middot;&Sigma; h/2^h) = O(n). Building by n repeated inserts 
 <b>Space.</b> Every structure stores exactly n references in one list, so space is &Theta;(n). Each reference points to a 3-tuple that is shared, never copied.
 Peak memory therefore differs only through list over-allocation and Timsort's temporary buffer.</p>
 
-<!-- RESULTS -->
+<h2>5. Experimental Design</h2>
+<p><b>Workloads.</b> All use the same n:
+<ul>
+<li><i>build</i>: bulk construction from n items.</li>
+<li><i>build_by_insert</i>: the same n items, added by n inserts.</li>
+<li><i>insert_heavy</i>: n inserts, then n/10 extracts.</li>
+<li><i>extract_heavy</i>: build n, then extract all n.</li>
+<li><i>mixed</i>: build n/2, then n operations, each an insert or an extract with probability &frac12;.</li>
+<li><i>stress</i>: 3n operations in bursts, each an insert surge of k&isin;[1, n/50] followed by a drain of d&isin;[0, k]. The queue grows steadily, to a mean size of &asymp;0.53n.</li>
+</ul>
+<b>Priority families:</b> <i>random</i> (uniform on 1..10<sup>6</sup>), <i>increasing</i>, <i>decreasing</i>, and <i>repeated</i> (uniform on 1..5, i.e. many ties, like triage levels).
+The increasing and decreasing families are the deliberate <b>adverse cases</b> from &sect;4. <b>Sizes:</b> n &isin; {1k, 2k, 5k, 10k, 20k}.
+In total 6 &times; 4 &times; 5 = 120 inputs per algorithm, 480 configurations and 3,276 timed runs, with no configuration hitting the stopping limit.</p>
+<p><b>Fair measurement.</b>
+<ul>
+<li>Every input is generated in advance from a seed derived from (workload, family, n), so all four queues receive identical data. Generation, file I/O and plotting are excluded from timing.</li>
+<li>Only the queue operations are timed, with <code>time.perf_counter_ns</code> (a monotonic clock). The garbage collector is disabled inside the timed region.</li>
+<li>Each configuration has one untimed warm-up run, then 7 repetitions. Runs longer than 5 s get 3 repetitions instead. We report the <b>median</b>; min, max and IQR are in <code>results/summary.csv</code>.</li>
+<li>Repetitions are <b>interleaved round-robin across the four algorithms</b>. The test machine is a laptop whose clock speed drifts with turbo and heat, and interleaving makes that drift affect every algorithm equally.</li>
+<li>Peak memory is measured with <code>tracemalloc</code> in a <i>separate</i> run, because tracing slows execution.</li>
+<li>Stopping limit: if a median exceeds 30 s, the larger sizes of that configuration are skipped.</li>
+</ul>
+<b>Environment</b> (<code>data/raw/env.json</code>): Intel Core i5-8250U (4 cores / 8 threads, 1.6 GHz base), Windows 11, CPython 3.12.3, matplotlib 3.9.3; base seed 251.</p>
+
+<h2>6. Results and Interpretation</h2>
+<figure><img src="../results/figures/time_vs_n_random.png">
+<figcaption><b>Figure 1.</b> Median runtime against n (log-log) for every workload, random priorities. The unsorted array is fastest when nothing is extracted
+(build, build-by-insert). It becomes 2&ndash;3 orders of magnitude slower as soon as extract-min is frequent, because every extract scans the whole array.
+The sorted array and the heap are close on mixed and stress work. The C-coded heapq runs the same algorithm as our heap about 2&ndash;4&times; faster.</figcaption></figure>
+
+<p><b>(a) Extract-dominated work separates the structures by complexity class.</b> At n = 20k, draining the queue (extract-heavy) takes
+<b>47.9 s</b> with the unsorted array, against 0.19 s for our heap and 0.038 s for the sorted array. Going from 1k to 20k multiplies the unsorted time
+by about 600, whereas &Theta;(n&sup2;) predicts about 400. The excess comes from cache effects once the array no longer fits in L2, plus clock drift
+over runs that each last tens of seconds. The sorted array wins this workload because its two costs are both cheap in practice. The build is
+Timsort, which runs in C, and each extract is an O(1) <code>pop()</code>. The heap instead pays a pure-Python sift-down of about log&#8322;n &asymp; 14 levels per extract.
+The bounds explain the ranking, but they do not explain the constants: those come from the implementation (&sect;4).</p>
+
+<p><b>(b) Insertion order drives the adverse cases</b> (Figure 2).
+<ul>
+<li><i>Sorted array.</i> At n = 20k, <i>increasing</i> priorities make every insert land at index 0 and shift the whole array, giving 131 ms. With
+<i>decreasing</i> priorities every insert lands at the end and nothing shifts, giving 49 ms. The theoretical gap is &Theta;(n&sup2;) moves against none, yet the measured gap is only 2.7&times;.
+The reason is that the moves are a single C-level <code>memmove</code> of pointers, which is cheap per element, so the Python-level binary search (&asymp;15 tuple comparisons) dominates at these sizes.
+The <i>repeated</i> family (91 ms) behaves like random (86 ms) rather than like the best case. With only five priority values,
+a new arrival with priority p is larger than every stored entry of priority p, so it still shifts on average half of the array.</li>
+<li><i>Heap.</i> The pattern is the mirror image. <i>Decreasing</i> priorities sift every insert to the root, giving 46 ms. <i>Increasing</i> priorities stop
+after one comparison, giving 13 ms. That is 3.7&times;, which matches roughly 14 levels against 1.</li>
+<li><i>Unsorted array.</i> Extract cost is insensitive to the family, as the &Theta;(n) scan of every extract predicts. The small differences between families come from clock drift during these long runs.</li>
+</ul></p>
+<figure><img src="../results/figures/adverse_cases_by_family.png">
+<figcaption><b>Figure 2.</b> Adverse inputs (log-log). Left: the sorted array is slowest when priorities arrive in increasing order, because each insert shifts the whole array.
+Centre: the heap is slowest when they arrive in decreasing order, because each insert sifts up to the root. Right: the unsorted array's extract cost hardly depends on the order.</figcaption></figure>
+
+<div class="cols keep">
+<div><figure><img src="../results/figures/per_op_mixed_random.png">
+<figcaption><b>Figure 3.</b> Mixed workload, cost per operation (log-log). The unsorted array's per-operation cost grows in proportion to the queue size, as its &Theta;(n) extract predicts.
+The sorted array's cost rises gradually, while the heap's stays nearly flat (O(log n)). The two meet at n = 20k, at about 3.4 &micro;s per operation. The 1k point is inflated for all four
+algorithms equally: it was the first configuration of a resumed run, measured while the CPU was ramping up.</figcaption></figure></div>
+<div><figure><img src="../results/figures/build_vs_insert_ratio.png">
+<figcaption><b>Figure 4.</b> Time for n inserts divided by time for bulk build (log scale). For the heap, the unsorted array and heapq the ratio stays flat at 1.2&ndash;1.6, because
+sift-up on random keys moves only O(1) levels on average and an append is O(1). For the sorted array the ratio climbs from 4&times; to 8&times;: n inserts cost
+O(n&sup2;) moves against an O(n log n) sort, so bulk build matters more and more for the sorted array.</figcaption></figure></div>
+</div>
+
+<p><b>(c) Mixed and stress workloads: a crossover between the sorted array and the heap.</b> On <i>mixed</i> random input the sorted array is faster up to 10k
+(26 ms against 33 ms). The two tie at 20k (68 ms against 69 ms). Its per-operation cost grows with n because each insert shifts on average half of the
+queue, whereas the heap's cost grows only with log n (Figure 3). The theory predicts that the heap pulls ahead beyond the range we measured, and the
+<i>stress</i> workload already shows it: there the queue is larger and inserts are about two-thirds of all operations, and at 20k the heap takes 149 ms against 209 ms for the sorted array.
+The input order can reverse the winner. With increasing priorities the sorted array takes 391 ms against the heap's 140 ms. With decreasing priorities the heap takes 381 ms against 283 ms.
+<b>Insert-heavy</b> work (n inserts, then n/10 extracts) still costs the unsorted array 3.4 s at 20k: its 2,000 extracts each scan about 20k entries, and
+that dominates the cost of the cheap appends. The heap takes 26 ms.</p>
+
+<p><b>(d) Interpreter overhead and memory.</b> Our heap and <code>heapq</code> perform the same comparisons, yet heapq is consistently 1.9&ndash;4.1&times;
+faster: it runs the same algorithm compiled in C. Bulk build ranks unsorted (3.3 ms) &lt; heapq (5.1) &lt; sorted (10.7) &lt; heap (12.6) at 20k random. Our O(n) heapify is
+slower than the O(n log n) Timsort because the sort runs in C. For the same reason, already-sorted input (increasing family) makes the sorted array's build drop to 3.3 ms:
+Timsort detects runs. Peak memory is the same for every structure, at about <b>104 bytes per entry</b> (2,036 KiB at n = 20k). That is a 64-byte tuple, an 8-byte list slot and the
+integer objects, which confirms the &Theta;(n) bound. The one exception is the sorted array's build, at 2,114 KiB. The extra 78 KiB is Timsort's temporary merge buffer:
+n/2 pointers &times; 8 bytes = 78 KiB.</p>
+
+<h2>7. Case Study: Emergency-Room Triage</h2>
+<p><b>Model.</b> Each patient is (id, triage level 1&ndash;5, arrival minute), with level 1 the most urgent, so a smaller number means higher priority. An <i>arrival</i> is an insert. A <i>clinician becoming free</i>
+is an extract-min: the most urgent patient is treated next, with FIFO order among patients at the same level. <b>Assumptions:</b>
+<ul>
+<li>The data is synthetic, generated with seed 2026.</li>
+<li>Arrivals per minute are Poisson: 1.0 per minute normally, rising to 3.5 per minute during an evening surge from 18:00 to 20:00.</li>
+<li>Triage levels 1&ndash;5 occur in the proportions 5/15/35/30/15 %, loosely following the five-level ESI scale.</li>
+<li>Treatment takes a fixed time per level: 30, 20, 10, 7 and 4 minutes.</li>
+<li>There are 16 identical clinicians.</li>
+<li>Patients do not leave without treatment and are not re-triaged while waiting.</li>
+</ul>
+<b>Validation.</b> We traced a 10-patient sequence of arrivals and treatments by hand (<code>data/case_study/er_10_events.txt</code>). Its treatment order is
+<b>P02, P04, P06, P01, P09, P05, P07, P10, P03, P08</b>. It exercises a level-1 patient arriving late and jumping the queue (P09), and a four-way tie at level 3, which is resolved in arrival order
+(P01 &rarr; P05 &rarr; P07 &rarr; P10). All four implementations reproduce this order (<code>tests/test_case_study.py</code>).
+On the full day of 1,720 patients, all four implementations produce an <i>identical</i> treatment schedule, which is checked automatically.</p>
+<div class="cols keep">
+<div><figure><img src="../results/figures/er_wait_by_triage.png">
+<figcaption><b>Figure 5.</b> Mean wait (bars) and 90th-percentile wait (ticks) for each triage level. Urgent patients wait under a minute on average even during the surge.
+The backlog falls on levels 3&ndash;5.</figcaption></figure></div>
+<div><figure><img src="../results/figures/er_queue_length.png">
+<figcaption><b>Figure 6.</b> Number of waiting patients through the simulated day. The queue is almost always empty, then grows to 338 patients during the surge.
+It peaks at 20:35 and takes until 01:38 to clear, because the clinicians can serve only about 1.5 patients a minute.</figcaption></figure></div>
+</div>
+<p><b>Interpretation.</b> Priority ordering does exactly what triage requires. Level-1 patients wait 0.74 min on average, with a maximum of 10 min, and level-2 patients wait 2.4 min. In return,
+level-4 and level-5 patients absorb the surge: their mean waits are 100 and 116 min, and the 90th percentile reaches 394 min. For every level the median wait is 0, because outside the surge nobody waits.
+A strict priority queue lets low-acuity patients <i>starve</i> during overload. Fixing that is a policy question, for example by raising a patient's priority the longer they wait (aging),
+and not a data-structure question. On the recorded trace of 3,440 operations, with the queue never above 338 entries, the operations take 3.4 ms for the sorted array,
+3.5 ms for the heap and 2.0 ms for heapq, against 21.2 ms for the unsorted array. At this scale any of them responds in microseconds. Extracts are half of the operations,
+so the unsorted array's linear scan is still the one clear loser. The heap is the choice that stays safe if the queue grows by orders of magnitude, for example in a city-wide dispatch system.</p>
+
+<h2>8. Conclusions, Limitations and Contributions</h2>
+<table class="keep">
+<tr><th>Situation</th><th>Best choice (from our evidence)</th><th>Why</th></tr>
+<tr><td>Many inserts, very few or no extracts (logging, batch collect)</td><td>Unsorted array</td><td>O(1) append; the &Theta;(n) scan is rarely paid</td></tr>
+<tr><td>Build once, then drain everything in order</td><td>Sorted array (bulk build)</td><td>One C-level sort, then O(1) pops; fastest at every n</td></tr>
+<tr><td>General interleaved inserts and extracts, unknown input order, large n</td><td>Binary heap</td><td>O(log n) for both operations, with no &Theta;(n) worst case; insensitive to adversarial order</td></tr>
+<tr><td>Small queues (&le; ~10k) with mixed operations</td><td>Sorted array &asymp; heap</td><td>The memmove shift is cheap at this size; the choice matters little</td></tr>
+</table>
+<p><b>Limitations.</b>
+<ul>
+<li>CPython's interpreter overhead and its C-level built-ins (<code>memmove</code>, Timsort) compress or invert asymptotic gaps at n &le; 20k. A compiled language would show the &Theta;(n) shift cost much more strongly.</li>
+<li>The machine is a single laptop that throttles under heat. Interleaving repetitions makes comparisons <i>within</i> a configuration fair, but absolute times vary by about &plusmn;20 % between configurations.</li>
+<li>The case-study data is synthetic, and the model leaves out patients who leave without treatment and re-triage.</li>
+<li>Decrease-key is not part of the prescribed interface, so it was not studied.</li>
+</ul>
+<b>Contributions.</b>
+<ul>
+<li>M Shehryar Ahmed (coordinator): binary heap and heapq wrapper; unit and differential test suite.</li>
+<li>Wajih us Sama: unsorted-array queue; workload generators, benchmark harness and experiment runs.</li>
+<li>Syed M Raza Zaidi: sorted-array queue; ER case study; figures.</li>
+<li>All members wrote the report and slides and reviewed every component.</li>
+</ul>
+<b>Reproduction:</b> see <code>README.md</code>. Run <code>python -m unittest discover tests</code>, then <code>python -m src.bench</code>, <code>python -m src.case_study.er_sim</code> and <code>python -m src.plots</code>.</p>
+<p class="small"><b>References.</b> [1] T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, <i>Introduction to Algorithms</i>, 4th ed., MIT Press, 2022, Ch. 6.
+[2] Python Software Foundation, <i>heapq &mdash; Heap queue algorithm</i>; <i>tracemalloc</i>; <i>time.perf_counter_ns</i>; <i>list.sort</i> (Timsort). Python 3.12 documentation.
+[3] T. Peters, "listsort.txt" (Timsort design notes), CPython source tree. [4] N. Gilboy et al., <i>Emergency Severity Index (ESI) Implementation Handbook</i>, AHRQ, 2012 (triage-level model only).</p>
 
 </body>
 </html>

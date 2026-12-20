@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS-251 T2 Priority Queues - Group 03 Slides</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #191919; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.5in 0.65in 0.45in 0.65in; position: relative;
+           page-break-after: always; overflow: hidden; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; }
+  h1 { font-size: 30pt; color: #12345a; margin: 0 0 6pt 0; line-height: 1.15; }
+  h2 { font-size: 24pt; color: #12345a; margin: 0 0 12pt 0; padding-bottom: 6pt; border-bottom: 2px solid #b8c6d8; }
+  p, li { font-size: 15.5pt; line-height: 1.38; }
+  ul { margin: 4pt 0; padding-left: 22pt; }
+  li { margin: 4pt 0; }
+  .muted { color: #5a5a5a; }
+  .foot { position: absolute; bottom: 0.2in; left: 0.65in; right: 0.65in; font-size: 10pt; color: #888;
+          display: flex; justify-content: space-between; }
+  .row { display: flex; gap: 0.35in; flex: 1; min-height: 0; align-items: flex-start; }
+  .row > div { flex: 1; min-width: 0; }
+  img { max-width: 100%; max-height: 100%; display: block; }
+  .imgbox { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  table { border-collapse: collapse; width: 100%; font-size: 14pt; }
+  th, td { border: 1px solid #c9c9c9; padding: 5pt 9pt; text-align: left; }
+  th { background: #eef2f7; }
+  .take { background: #eef2f7; border-left: 5px solid #257de0; padding: 8pt 12pt; font-size: 15pt; margin-top: 8pt; }
+  .big { font-size: 40pt; font-weight: 700; color: #12345a; }
+  code { font-family: Consolas, monospace; font-size: 0.92em; }
+  .owner { font-size: 11pt; color: #257de0; font-weight: 600; }
+  .title-slide { justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="muted" style="font-size:14pt">CS-251 Design and Analysis of Algorithms &middot; Fall 2026 &middot; Topic T2</div>
+  <h1 style="font-size:40pt;margin-top:10pt">Priority Queues under Varied Workloads</h1>
+  <p style="font-size:20pt;margin:0">Unsorted array &middot; Sorted array &middot; Binary heap</p>
+  <p class="take" style="max-width:9.5in;margin-top:22pt"><b>Central question:</b> which priority queue is most suitable under which workload and input conditions, and why?</p>
+  <p style="margin-top:26pt;font-size:16pt">Group 03 &mdash; M Shehryar Ahmed (468289, coordinator) &middot; Wajih us Sama (481814) &middot; Syed M Raza Zaidi (459028)</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>Problem and the three structures</h2>
+  <div class="row">
+    <div>
+      <ul>
+        <li>Min-priority queue: <b>smaller number = more urgent</b></li>
+        <li>Operations: <code>build</code>, <code>insert</code>, <code>extract_min</code>, <code>peek_min</code></li>
+        <li>Each entry is <code>(priority, seq, payload)</code>, where <code>seq</code> is a unique arrival number<br>&rarr; ties leave in <b>FIFO</b> order, and every structure's output is identical, so the three can be cross-checked</li>
+        <li><code>heapq</code> (C, standard library) = <b>reference / test oracle only</b></li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <tr><th>Structure</th><th>insert</th><th>extract</th><th>build</th></tr>
+        <tr><td>Unsorted array <div class="owner">Wajih</div></td><td>O(1)</td><td>&Theta;(n) scan</td><td>O(n)</td></tr>
+        <tr><td>Sorted array (desc.) <div class="owner">Raza</div></td><td>O(log n) + O(n) shift</td><td>O(1) pop</td><td>O(n log n)</td></tr>
+        <tr><td>Binary heap <div class="owner">Shehryar</div></td><td>O(log n)</td><td>O(log n)</td><td>O(n) heapify</td></tr>
+      </table>
+      <p class="muted" style="font-size:13pt;margin-top:10pt">Space &Theta;(n) for all three. The sorted array is stored in descending order so the minimum sits at the end and extract is <code>pop()</code>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>Why the implementations are correct</h2>
+  <div class="row">
+    <div>
+      <ul>
+        <li><b>Unsorted:</b> scan invariant, A[m] = min(A[0..i-1])</li>
+        <li><b>Sorted:</b> A stays strictly decreasing; binary-search invariant: lo &le; insertion point &le; hi</li>
+        <li><b>Heap:</b> parent &lt; child at every node; each sift moves the single violation one level until it disappears; bottom-up build is proved by induction</li>
+        <li><b>FIFO</b> holds because each structure returns the minimum under the total order on (priority, seq)</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>Evidence: 16 unittest cases, all passing</b></p>
+      <ul>
+        <li>Hand-traced cases, empty queue, single element, duplicates, sorted and reverse input</li>
+        <li>An invariant check after <i>every</i> operation</li>
+        <li><b>200 random operation sequences</b> plus a burst stress test: every extract must equal heapq's</li>
+        <li>The 10-patient ER trace, checked by hand</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>Experimental design</h2>
+  <div class="row">
+    <div>
+      <ul>
+        <li><b>6 workloads:</b> bulk build, build by inserts, insert-heavy, extract-heavy, mixed, stress (bursts)</li>
+        <li><b>4 priority families:</b> random, increasing, decreasing, repeated (1&ndash;5)<br><span class="muted">increasing and decreasing are the deliberate adverse cases</span></li>
+        <li><b>n</b> = 1k, 2k, 5k, 10k, 20k &rarr; 480 configurations, 3,276 timed runs</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li>Identical seeded inputs; input generation is never timed</li>
+        <li><code>perf_counter_ns</code>, GC off, warm-up, then the <b>median of 7</b> runs</li>
+        <li>Repetitions <b>interleaved across algorithms</b>, because the laptop's CPU throttles</li>
+        <li>Memory measured with <code>tracemalloc</code> in a separate run</li>
+        <li>Environment and raw data saved, so every result can be reproduced</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>Result 1 &mdash; frequent extracts sink the unsorted array</h2>
+  <div class="imgbox"><img src="../results/figures/time_vs_n_random.png" style="max-height:4.45in"></div>
+  <p class="take">2&ndash;3 orders of magnitude slower. Drain 20k items: unsorted <b>47.9 s</b>, heap 0.19 s, sorted 0.04 s, because every extract from the unsorted array is a full &Theta;(n) scan. With no extracts, the unsorted array is the fastest.</p>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>Result 2 &mdash; input order reverses the winner</h2>
+  <div class="imgbox" style="flex:0 0 auto"><img src="../results/figures/adverse_cases_by_family.png" style="height:3.55in"></div>
+  <div class="row" style="flex:0 0 auto;margin-top:6pt">
+    <div><p class="take" style="font-size:13.5pt"><b>Sorted array:</b> increasing priorities shift the whole array on every insert (131 ms, against 49 ms for decreasing). The gap is only 2.7&times; because the shift is a C <code>memmove</code>.</p></div>
+    <div><p class="take" style="font-size:13.5pt"><b>Heap:</b> decreasing priorities sift every insert to the root (46 ms, against 13 ms). Mixed / stress at 20k: <b>sorted wins up to 10k; heap wins under stress</b> (149 against 209 ms).</p></div>
+  </div>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>Case study &mdash; emergency-room triage <span class="owner" style="font-size:13pt">Raza</span></h2>
+  <div class="row">
+    <div class="imgbox"><img src="../results/figures/er_wait_by_triage.png" style="max-height:3.6in"></div>
+    <div class="imgbox"><img src="../results/figures/er_queue_length.png" style="max-height:3.0in"></div>
+  </div>
+  <ul style="margin-top:0">
+    <li>An arrival is an <b>insert</b>; a free clinician does an <b>extract-min</b>. 1,720 synthetic patients, 16 clinicians, evening surge</li>
+    <li>The 10-patient hand trace matches all queues: P02 P04 P06 <b>P01</b> P09 <b>P05 P07 P10</b> P03 P08 (FIFO on ties)</li>
+    <li>Level 1 waits 0.7 min on average; levels 4&ndash;5 absorb the surge (about 2 h). Strict priority lets low-acuity patients <b>starve</b>; the fix is a policy (aging)</li>
+  </ul>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>Conclusion &mdash; which queue, when?</h2>
+  <table>
+    <tr><th>Situation</th><th>Choose</th><th>Because</th></tr>
+    <tr><td>Mostly inserts, rare extracts</td><td>Unsorted array</td><td>O(1) append; the &Theta;(n) scan is rarely paid</td></tr>
+    <tr><td>Build once, then drain in order</td><td>Sorted array</td><td>One C-level sort, then O(1) pops</td></tr>
+    <tr><td>Interleaved operations, unknown order, large n</td><td><b>Binary heap</b></td><td>O(log n) for both operations, no &Theta;(n) worst case</td></tr>
+    <tr><td>Small queues (&le; 10k)</td><td>Sorted &asymp; heap</td><td>The memmove shift is cheap at this size</td></tr>
+  </table>
+  <ul style="margin-top:14pt">
+    <li>heapq is 2&ndash;4&times; faster than our heap with the <i>same</i> algorithm &rarr; a constant factor, not complexity</li>
+    <li>Limitations: CPython constants compress the asymptotic gaps; one throttling laptop; synthetic ER data</li>
+  </ul>
+  <p class="muted" style="font-size:13pt">Shehryar: heap and tests &middot; Wajih: unsorted array and benchmarks &middot; Raza: sorted array, case study and figures &middot; all: report and slides</p>
+  <div class="foot"><span>Group 03 &middot; T2 Priority Queues</span><span>8</span></div>
+</section>
+
+</body>
+</html>

@@ -34,6 +34,9 @@ Tested with Python 3.12.3 and matplotlib 3.9.3 on Windows 11. Any Python ≥ 3.9
 | 5. Tables & figures | `python -m src.plots` | `results/summary.csv`, `results/figures/*.png` | < 30 s |
 
 Step 5 reads the CSVs written by steps 3 and 4, so it can be re-run without re-benchmarking.
+The report and slides are HTML sources printed to PDF (any Chromium browser: *Print → Save as PDF*, or
+`msedge --headless --print-to-pdf=<out.pdf> <file.html>`). Their figures are linked from `results/figures/`.
+An interrupted benchmark can be resumed per workload: `python -m src.bench --workloads mixed stress --append`.
 All randomness is seeded (benchmark base seed `251`, case-study seed `2026`), so inputs are
 identical on every run. Timings will of course differ between machines.
 
@@ -89,8 +92,8 @@ tests/                    unittest suites + sample input files
 data/raw/                 raw benchmark results (one row per repetition) + env.json
 data/case_study/          10-patient hand-trace events, generated patient list
 results/                  summary.csv, case-study outputs, figures/
-report/                   final report (PDF)
-slides/                   presentation
+report/                   CS251_Group03_T2_Report.pdf (final, 6 pages) + report.html (source)
+slides/                   CS251_Group03_T2_Slides.pdf (8 slides, 4-5 min) + slides.html (source)
 ```
 
 ## 6. Experimental protocol (summary)
