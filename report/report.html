@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS-251 T2 Priority Queues - Group 03 Final Report</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  body { font-family: "Calibri", "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.34; color: #191919; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2px 0; color: #12345a; }
+  h2 { font-size: 11.5pt; color: #12345a; border-bottom: 1px solid #b8c6d8; padding-bottom: 1px; margin: 11px 0 5px 0; }
+  h3 { font-size: 10.2pt; margin: 7px 0 3px 0; color: #12345a; }
+  p { margin: 3px 0 5px 0; text-align: justify; }
+  .sub { color: #555; font-size: 9.5pt; margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 6px 0; font-size: 8.8pt; }
+  th, td { border: 1px solid #c9c9c9; padding: 2px 5px; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  td.num, th.num { text-align: right; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; line-height: 1.25; background: #f6f7f9; border: 1px solid #e1e4e8; padding: 4px 6px; margin: 3px 0 5px 0; white-space: pre; }
+  .cols { display: flex; gap: 8px; }
+  .cols > div { flex: 1; min-width: 0; }
+  figure { margin: 5px 0 7px 0; page-break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 8.6pt; color: #333; margin-top: 2px; }
+  figcaption b { color: #12345a; }
+  ul { margin: 2px 0 5px 0; padding-left: 18px; }
+  li { margin: 1px 0; }
+  .small { font-size: 8.6pt; }
+  .keep { page-break-inside: avoid; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<h1>Priority Queues under Varied Workloads: Unsorted Array, Sorted Array and Binary Heap</h1>
+<div class="sub">CS-251 Design and Analysis of Algorithms &middot; BSCS-13ABC &middot; Fall 2026 &middot; Topic <b>T2</b> &middot; Group 03:
+M Shehryar Ahmed (468289, coordinator), Wajih us Sama (481814), Syed M Raza Zaidi (459028)</div>
+
+<h2>1. Problem Model</h2>
+<p><b>Problem.</b> Maintain a dynamic multiset of items, each with an integer priority. The supported operations are
+<code>build</code> (bulk construction from n items), <code>insert</code>, <code>extract_min</code> and <code>peek_min</code>.
+A <i>smaller</i> number means <i>more urgent</i>. <b>Central question:</b> which of the three prescribed structures is most
+suitable under which workload and input conditions, and why?</p>
+<p><b>Inputs and outputs.</b> The input is a sequence of operations, given as an operation file (<code>BUILD p&hellip; / INSERT p / EXTRACT / PEEK</code>) or
+generated from a fixed seed. The output is the sequence of extracted items, plus runtime and peak memory.
+<b>Correctness criterion.</b> Each entry is stored as the tuple <code>(priority, seq, payload)</code>, where <code>seq</code> is a unique arrival number
+assigned by the queue. Entries are compared lexicographically on <code>(priority, seq)</code>. This is a <i>strict total order</i>, so the
+correct output of any operation sequence is unique: every <code>extract_min</code> must return the least remaining entry. In particular,
+equal priorities leave in arrival (FIFO) order. Because the output is unique, the three implementations can be cross-checked entry by entry.
+<b>Constraints and assumptions.</b> Priorities are integers. Extracting from an empty queue raises <code>IndexError</code>.
+Payloads are never compared. Everything runs in memory in a single thread on CPython 3.12.</p>
+
+<h2>2. Algorithms and Implementation</h2>
+<p>All three structures sit on a Python <code>list</code> (a dynamic array of object references) and share one interface
+(<code>src/pq/base.py</code>). Python's C-implemented <code>heapq</code> is added as a <b>reference only</b>. It is not a prescribed algorithm: we use it
+as the test oracle and as a baseline that separates algorithmic cost from interpreter overhead.</p>
+<div class="cols keep">
+<div><h3>Unsorted array</h3>
+<pre>INSERT(A, e):   A.append(e)
+EXTRACT-MIN(A):
+  if |A| = 0: error
+  m &larr; 0
+  for i &larr; 1 to |A|-1:
+     if A[i] &lt; A[m]: m &larr; i
+  best &larr; A[m]; last &larr; A.pop()
+  if m &lt; |A|: A[m] &larr; last
+  return best
+BUILD(items):   A &larr; copy(items)</pre></div>
+<div><h3>Sorted array (descending)</h3>
+<pre>INSERT(A, e):
+  lo &larr; 0; hi &larr; |A|
+  while lo &lt; hi:
+     mid &larr; &lfloor;(lo+hi)/2&rfloor;
+     if A[mid] &gt; e: lo &larr; mid+1
+     else: hi &larr; mid
+  A.insert(lo, e)   // shifts |A|-lo refs
+EXTRACT-MIN(A): return A.pop()  // last
+BUILD(items): A &larr; sort(items, desc)</pre></div>
+<div><h3>Binary min-heap (0-indexed)</h3>
+<pre>INSERT(A, e): A.append(e); SIFT-UP(A,|A|-1)
+EXTRACT-MIN(A):
+  last &larr; A.pop(); if |A|=0: return last
+  top &larr; A[0]; A[0] &larr; last
+  SIFT-DOWN(A, 0); return top
+SIFT-DOWN(A, i):  e &larr; A[i]; c &larr; 2i+1
+  while c &lt; |A|:
+    if c+1&lt;|A| and A[c+1]&lt;A[c]: c &larr; c+1
+    if A[c] &lt; e: A[i]&larr;A[c]; i&larr;c; c&larr;2i+1
+    else: break
+  A[i] &larr; e
+BUILD(items): A &larr; items
+  for i &larr; &lfloor;|A|/2&rfloor;-1 downto 0: SIFT-DOWN(A,i)</pre></div>
+</div>
+<p class="small">SIFT-UP mirrors SIFT-DOWN: it moves the parent at <code>&lfloor;(i-1)/2&rfloor;</code> down while the new entry is smaller. Both sifts use the
+"hole" technique, which does one assignment per level instead of a three-way swap. Design choices: the sorted array is kept in <i>descending</i>
+order so that the minimum sits at the end, which makes extract an O(1) <code>pop()</code> rather than an O(n) <code>pop(0)</code>. The unsorted array
+removes the minimum by moving the last element into its slot, which avoids an O(n) shift.</p>
+
+<h2>3. Correctness Reasoning</h2>
+<p><b>Unsorted array.</b> Loop invariant of the scan: before iteration i, <code>A[m] = min(A[0..i-1])</code>. It holds initially (m = 0, i = 1). If it holds before
+iteration i, then after comparing A[i] it holds for <code>A[0..i]</code>. At exit, A[m] is the global minimum. Moving the last element into slot m and
+popping it removes exactly that one entry and leaves the remaining multiset unchanged. Order inside A is irrelevant, so the representation
+invariant ("A holds the multiset") is preserved.</p>
+<p><b>Sorted array.</b> Representation invariant: A is strictly decreasing. The minimum is therefore A[|A|-1], and <code>pop()</code> keeps A decreasing.
+Binary-search invariant: every A[j] with j &lt; lo is &gt; e, and every A[j] with j &ge; hi is &lt; e. No entry equals e because seq numbers are unique.
+The loop terminates because hi &minus; lo strictly decreases, and it stops with lo = hi. Inserting e at lo then gives
+A[0..lo-1] &gt; e &gt; A[lo..], so A stays strictly decreasing. BUILD sorts in descending order, which establishes the invariant directly.</p>
+<p><b>Binary heap.</b> Representation invariant (heap order): A[&lfloor;(i-1)/2&rfloor;] &lt; A[i] for all i &gt; 0, which makes A[0] the minimum.
+<i>Insert:</i> after the append, the only possible violation is between the new entry and its parent. Each step of SIFT-UP moves the violation
+one level up, and the loop ends at the root or when the parent is smaller, so heap order holds. <i>Extract:</i> after moving the last entry to the root,
+only the root can violate the order. SIFT-DOWN swaps it with the <i>smaller</i> child. That child is smaller than its sibling, so it is a valid parent,
+and the violation moves one level down until it disappears. <i>Build</i> (induction on i descending): every leaf is a heap. When SIFT-DOWN(i) runs, the
+subtrees rooted at 2i+1 and 2i+2 are already heaps, so afterwards the subtree rooted at i is a heap. At i = 0 the whole array is a heap.</p>
+<p><b>FIFO tie-breaking.</b> Each structure returns the minimum under the total order on <code>(priority, seq)</code>, and seq increases with arrival.
+Among equal priorities, the earliest arrival therefore leaves first, whatever the internal layout. <b>Validation</b> (<code>tests/</code>, 16 unittest cases, all passing):
+<ul>
+<li>hand-traced small sequences;</li>
+<li>boundary cases: empty queue, single element, all-equal priorities, sorted and reverse input, negative priorities, payloads that cannot be compared;</li>
+<li>bulk build against repeated insert;</li>
+<li>a structural-invariant check after every operation;</li>
+<li><b>200 seeded random operation sequences plus a long burst-stress sequence</b> in which every extract of every structure must equal the
+<code>heapq</code> reference;</li>
+<li>the 10-patient case-study trace (§6).</li>
+</ul></p>
+
+<h2>4. Complexity Analysis Linked to the Implementation</h2>
+<table class="keep">
+<tr><th>Structure</th><th>insert</th><th>extract_min</th><th>peek</th><th>build (n items)</th><th>extra space</th></tr>
+<tr><td>Unsorted array</td><td>O(1) amortised</td><td>&Theta;(n)</td><td>&Theta;(n)</td><td>&Theta;(n)</td><td>O(1)</td></tr>
+<tr><td>Sorted array</td><td>O(log n) comparisons + O(n) moves</td><td>O(1)</td><td>O(1)</td><td>O(n log n)</td><td>O(n) (Timsort buffer)</td></tr>
+<tr><td>Binary heap</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td><td>&Theta;(n)</td><td>O(1)</td></tr>
+</table>
+<p><b>Unsorted.</b> <code>append</code> is amortised O(1): CPython over-allocates the list's capacity geometrically, so the total copying over n appends is O(n).
+Extract scans all n entries with one tuple comparison each, which is &Theta;(n) in every case. The swap-with-last and <code>pop()</code> are O(1).
+A workload with k extracts on a queue of size about n therefore costs &Theta;(kn). Draining n items costs &Theta;(n&sup2;).</p>
+<p><b>Sorted.</b> The binary search halves [lo, hi) each iteration, giving &lceil;log&#8322;(n+1)&rceil; comparisons. <code>list.insert(lo, e)</code> must shift the
+n &minus; lo references to the right of lo. The worst case is lo = 0, which happens when the new entry is the largest in the queue. That is exactly the
+<i>increasing</i> family. It is also the <i>repeated</i> family, because a later arrival with the same priority has a larger seq. A sequence of n inserts is
+then &Theta;(n&sup2;) element moves. With the <i>decreasing</i> family, lo = |A| and nothing moves. One implementation detail matters a great deal: the shift is a
+single C-level <code>memmove</code> of 8-byte pointers, whereas each comparison in the binary search is a Python-level tuple comparison. The constant
+per moved element is therefore tiny next to the constant per comparison. <code>pop()</code> from the end is O(1). <code>build</code> uses Timsort,
+which is O(n log n) in general but O(n) on input that is already ordered, because Timsort detects runs.</p>
+<p><b>Binary heap.</b> A complete tree on n nodes has height &lfloor;log&#8322; n&rfloor;. Each sift iteration does O(1) work and moves one level, so insert and extract are
+O(log n). The worst case for insert is a new entry smaller than everything stored (the <i>decreasing</i> family): it sifts all the way to the root. With the
+<i>increasing</i> family it stops after one comparison, so its best case is O(1). Bottom-up build calls SIFT-DOWN on the &lceil;n/2^(h+1)&rceil; nodes of height h, each at cost O(h),
+for a total of O(n&middot;&Sigma; h/2^h) = O(n). Building by n repeated inserts is O(n log n).
+<b>Space.</b> Every structure stores exactly n references in one list, so space is &Theta;(n). Each reference points to a 3-tuple that is shared, never copied.
+Peak memory therefore differs only through list over-allocation and Timsort's temporary buffer.</p>
+
+<!-- RESULTS -->
+
+</body>
+</html>

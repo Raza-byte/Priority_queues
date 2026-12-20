@@ -1,0 +1,1 @@
+matplotlib>=3.7   # plots only; queues, tests, benchmarks and case study use the standard library
