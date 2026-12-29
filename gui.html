@@ -1,0 +1,121 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priority Queue Lab</title>
+<style>
+:root{font:16px/1.5 "Segoe UI",sans-serif;color:#23343b;background:#f3f5f2;--ink:#183b3b;--accent:#086c5d;--line:#d6dfd9}
+*{box-sizing:border-box}body{margin:0}header{background:var(--ink);color:white;padding:20px max(5vw,20px);display:flex;align-items:center;gap:16px;font-size:23px;font-weight:650}.mark{display:flex;gap:3px;align-items:end;height:26px}.mark i{width:7px;background:#93e4c1;border-radius:2px}.mark i:nth-child(1){height:12px}.mark i:nth-child(2){height:19px}.mark i:nth-child(3){height:26px}
+main,nav{width:min(1120px,92%);margin:auto}nav{display:flex;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #becdc6;background:white;color:var(--ink);border-radius:6px;padding:7px 14px;font-weight:600}button:hover{background:#e7f1eb}button:disabled{opacity:.45;cursor:default}button.primary,nav [aria-current="page"]{background:var(--accent);color:white;border-color:var(--accent)}nav button{border:0;background:none}main{padding-bottom:40px}h1{font-size:clamp(27px,4vw,39px);letter-spacing:-.04em;margin:24px 0 0}p{margin:4px 0 16px;color:#52655f}h2{font-size:19px;margin:0 0 14px}section[hidden]{display:none}.grid{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(320px,1.25fr);gap:16px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:21px;margin-bottom:14px;min-width:0;overflow:auto}label,legend{font-weight:600;font-size:14px}label.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}input,select,textarea{color:inherit;border:1px solid #b9c8c0;border-radius:5px;padding:7px 9px;min-width:0}textarea{width:100%;font:14px/1.5 Consolas,monospace}fieldset{border:0;padding:0;margin:0 0 12px}legend{margin-bottom:4px}.check{display:inline-flex;align-items:center;gap:4px;margin:2px 14px 3px 0;font-weight:400}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row .field{flex:1;min-width:90px}.actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.count{float:right;color:var(--accent);font-size:14px;background:#e4f4eb;border-radius:12px;padding:2px 9px}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f3f7f4;color:#54655c}td{overflow-wrap:anywhere}#liveRows tbody tr:first-child{background:#e6f6ed}.notice{color:#934226;font-weight:600;margin:8px 0}.notice:empty{display:none}#history{max-height:200px;overflow:auto;padding-left:30px}#history li{padding:3px}hr{border:0;border-top:1px solid var(--line);margin:16px 0}.mono{font-family:Consolas,monospace;overflow-wrap:anywhere}@media(max-width:760px){.grid{grid-template-columns:1fr}.card{padding:15px}nav{gap:0}nav button{padding:6px 9px}}
+</style></head><body>
+<header><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Priority Queue Lab</header>
+<nav aria-label="Views"><button data-view="live" aria-current="page">Live queue</button><button data-view="compare">Compare runs</button><button data-view="bench">Benchmark</button></nav>
+<main>
+<section id="live"><h1>Live queue</h1><p>Build a queue and step through it. Smaller priorities leave first. Equal priorities leave in arrival order.</p>
+<div class="grid"><div class="card"><h2>Queue controls</h2><label class="field">Implementation<select id="algorithm"></select></label>
+<label class="field">Starting priorities<input id="priorities" value="5 2 7"></label><button id="build" class="primary">Build / replace queue</button><hr>
+<div class="row"><label class="field">Priority<input id="priority" type="number" step="1" value="1"></label><label class="field">Label (optional)<input id="label" placeholder="e.g. urgent"></label></div>
+<button id="insert">Insert entry</button><hr><div class="actions"><button id="peek">Peek at next</button><button id="extract">Extract next</button></div>
+<div id="liveMsg" role="status" class="notice"></div></div>
+<div><div class="card"><span class="count" id="count">0 entries</span><h2>Extraction order</h2><div id="liveRows">Build a queue or insert an entry to begin.</div></div>
+<div class="card"><h2>Operation history</h2><ol id="history"></ol><button id="replay">Compare this sequence</button></div></div></div></section>
+<section hidden id="compare"><h1>Compare runs</h1><p>Run the same operations on your selected implementations and compare their extraction order.</p><div class="grid"><div class="card"><h2>Operation sequence</h2><label class="field">Load an operation file<input type="file" id="file" accept=".txt,text/plain"></label><label class="field">Editable operations<textarea rows="10" id="ops" spellcheck="false"></textarea></label><button id="sample">Load bundled sample</button></div>
+<div class="card"><h2>Run settings</h2><fieldset id="cmpAlgs"><legend>Implementations</legend></fieldset><div class="row"><label class="field">Timed repetitions<input type="number" id="cmpReps" min="1" value="5"></label><label class="field">Extractions to display<input type="number" id="show" min="0" value="10"></label></div><button class="primary" id="runCompare">Compare runs</button><div id="cmpMsg" class="notice" role="status"></div></div></div><div class="card" id="cmpResults" hidden><h2>Comparison results</h2><p id="agreement"></p><div id="cmpTable"></div><h3>Extracted entries</h3><div id="cmpEntries"></div></div></section>
+<section hidden id="bench"><h1>Benchmark</h1><p>Measure the selected implementations on identical generated workloads.</p><div class="card"><fieldset id="benchAlgs"><legend>Implementations</legend></fieldset><fieldset id="workloads"><legend>Workloads</legend></fieldset><fieldset id="families"><legend>Input patterns</legend></fieldset>
+<div class="row"><label class="field">Input size<input id="size" type="number" min="1" value="1000"></label><label class="field">Timed repetitions<input id="benchReps" type="number" min="1" value="3"></label><label class="field">Random seed<input id="seed" type="number" value="251"></label></div><button class="primary" id="runBench">Run benchmark</button><div id="benchMsg" class="notice" role="status"></div></div><div hidden id="benchResults" class="card"><h2>Benchmark results</h2><div id="benchTable"></div><h3>Results folder</h3><div id="folder" class="mono"></div></div></section>
+</main><script>
+"use strict";
+const $ = id => document.getElementById(id);
+const names = {unsorted:"Unsorted array",sorted:"Sorted array",heap:"Binary heap",heapq:"Python heapq"};
+const headings = ["Priority","Arrival","Label"];
+let historyText = [], options;
+function view(id) {
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== id);
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.view === id ? "page" : "false"));
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => view(b.dataset.view));
+function checks(id, choices, defaults) {
+  for (const value of choices) {
+    const label=document.createElement("label"), box=document.createElement("input");
+    label.className="check"; box.type="checkbox"; box.value=value; box.checked=defaults.includes(value);
+    label.append(box,names[value] || value.replaceAll("_"," ")); $(id).append(label);
+  }
+}
+function selected(id) {return Array.from($(id).querySelectorAll(":checked"), box => box.value);}
+function table(id, columns, rows, empty) {
+  const host=$(id); host.replaceChildren();
+  if (!rows.length) {host.textContent=empty;return;}
+  const t=document.createElement("table"), head=t.createTHead().insertRow(), body=t.createTBody();
+  for(const col of columns){const th=document.createElement("th");th.textContent=col;head.append(th);}
+  for(const row of rows){const tr=body.insertRow(); for(const val of row)tr.insertCell().textContent=val ?? "—";}
+  host.append(t);
+}
+async function post(route, data) {
+  const r=await fetch("/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const result=await r.json(); if(!r.ok)throw Error(result.error); return result;
+}
+async function run(button, msg, task) {
+  button.disabled=true; $(msg).textContent="Running…";
+  try{await task();$(msg).textContent="";}catch(e){$(msg).textContent=e.message;}finally{button.disabled=false;}
+}
+function refreshLive(data) {
+  $("count").textContent=data.size+" "+(data.size===1?"entry":"entries");
+  table("liveRows",headings,data.entries,"Build a queue or insert an entry to begin.");
+  if(data.size>50)$("liveRows").append("Showing the next 50 entries.");
+  $("history").replaceChildren(...data.log.map(line=>{const li=document.createElement("li");li.textContent=line;return li;}));
+  $("history").scrollTop=$("history").scrollHeight;
+  $("peek").disabled=$("extract").disabled=!data.size; $("replay").disabled=!historyText.length;
+}
+let liveBusy=false, activeAlgorithm="heap";
+async function operate(command) {
+  if(liveBusy)return;
+  liveBusy=true;const controls=$("live").querySelectorAll("input,select,button");
+  controls.forEach(c=>c.disabled=true);
+  const next=command ? [...historyText,command] : historyText;
+  try{
+    const data=await post("live",{algorithm:$("algorithm").value,text:next.join("\n")});
+    historyText=next;activeAlgorithm=$("algorithm").value;
+    controls.forEach(c=>c.disabled=false);refreshLive(data);$("liveMsg").textContent="";
+  }catch(e){
+    controls.forEach(c=>c.disabled=false);$("algorithm").value=activeAlgorithm;
+    $("peek").disabled=$("extract").disabled=$("count").textContent==="0 entries";
+    $("replay").disabled=!historyText.length;$("liveMsg").textContent=e.message;
+  }finally{liveBusy=false;}
+}
+$("build").onclick=()=>{
+  const raw=$("priorities").value.trim().replaceAll(","," ").trim();
+  if(raw && !raw.split(/\s+/).every(n=>/^[+-]?\d+$/.test(n))) {$("liveMsg").textContent="Enter whole numbers separated by spaces.";return;}
+  operate("BUILD "+raw);
+};
+$("insert").onclick=()=>{
+  const n=$("priority").value,label=$("label").value.trim();
+  if(!/^-?\d+$/.test(n) || label.includes("#")){$("liveMsg").textContent="Enter a whole-number priority and a label without #.";return;}
+  operate("INSERT "+n+" "+label);
+};
+$("peek").onclick=()=>operate("PEEK");$("extract").onclick=()=>operate("EXTRACT");$("algorithm").onchange=()=>operate();
+function setOps(text){$("ops").value=text;$("cmpResults").hidden=true;$("cmpMsg").textContent="";}
+$("replay").onclick=()=>{setOps(historyText.join("\n"));view("compare");};
+$("sample").onclick=()=>setOps(options.sample);
+$("file").onchange=async e=>{const f=e.target.files[0];if(f){try{setOps(await f.text());}catch(err){$("cmpMsg").textContent=err.message;}}};
+$("runCompare").onclick=e=>run(e.currentTarget,"cmpMsg",async()=>{
+  $("cmpResults").hidden=true;
+  const d=await post("compare",{algorithms:selected("cmpAlgs"),text:$("ops").value,repetitions:$("cmpReps").value,show:$("show").value});
+  table("cmpTable",["Implementation","Extracted","Remaining","Order checksum","Median ms","Peak KiB"],d.rows);
+  table("cmpEntries",headings,d.entries,"No extracted entries to display.");
+  $("agreement").textContent=d.operations+" operations. "+(d.rows.length>1?(new Set(d.rows.map(r=>r[3])).size===1?"All selected implementations returned the same order checksum.":"The order checksums differ."):"");
+  $("cmpResults").hidden=false;
+});
+$("runBench").onclick=e=>run(e.currentTarget,"benchMsg",async()=>{
+  $("benchResults").hidden=true;
+  const d=await post("benchmark",{algorithms:selected("benchAlgs"),workloads:selected("workloads"),families:selected("families"),size:$("size").value,repetitions:$("benchReps").value,seed:$("seed").value});
+  table("benchTable",["Implementation","Workload","Pattern","Size","Runs","Median ms","Peak KiB"],d.rows);
+  $("folder").textContent=d.folder;$("benchResults").hidden=false;
+});
+async function init(){
+  options=await (await fetch("/options")).json();
+  for(const a of options.algorithms)$("algorithm").add(new Option(names[a],a));
+  $("algorithm").value="heap";
+  checks("cmpAlgs",options.algorithms,options.algorithms);checks("benchAlgs",options.algorithms,["unsorted","sorted","heap"]);
+  checks("workloads",options.workloads,["extract_heavy"]);checks("families",options.families,["random"]);
+  setOps(options.sample);refreshLive({size:0,entries:[],log:[]});
+}
+init().catch(e=>$("liveMsg").textContent=e.message);
+</script></body></html>
