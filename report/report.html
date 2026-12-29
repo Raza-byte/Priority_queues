@@ -127,7 +127,7 @@ Among equal priorities, the earliest arrival therefore leaves first, whatever th
 <li>a structural-invariant check after every operation;</li>
 <li><b>200 seeded random operation sequences plus a long burst-stress sequence</b> in which every extract of every structure must equal the
 <code>heapq</code> reference;</li>
-<li>the 10-patient case-study trace (§7).</li>
+<li>the 10-patient case-study trace (Section 7).</li>
 </ul></p>
 
 <h2>4. Complexity Analysis Linked to the Implementation</h2>
@@ -165,7 +165,7 @@ Peak memory therefore differs only through list over-allocation and Timsort's te
 <li><i>stress</i>: 3n operations in bursts, each an insert surge of k&isin;[1, n/50] followed by a drain of d&isin;[0, k]. The queue grows steadily, to a mean size of &asymp;0.53n.</li>
 </ul>
 <b>Priority families:</b> <i>random</i> (uniform on 1..10<sup>6</sup>), <i>increasing</i>, <i>decreasing</i>, and <i>repeated</i> (uniform on 1..5, i.e. many ties, like triage levels).
-The increasing and decreasing families are the deliberate <b>adverse cases</b> from &sect;4. <b>Sizes:</b> n &isin; {1k, 2k, 5k, 10k, 20k}.
+The increasing and decreasing families are the deliberate <b>adverse cases</b> from Section 4. <b>Sizes:</b> n &isin; {1k, 2k, 5k, 10k, 20k}.
 In total 6 &times; 4 &times; 5 = 120 inputs per algorithm, 480 configurations and 3,276 timed runs, with no configuration hitting the stopping limit.</p>
 <p><b>Fair measurement.</b>
 <ul>
@@ -189,7 +189,7 @@ The sorted array and the heap are close on mixed and stress work. The C-coded he
 by about 600, whereas &Theta;(n&sup2;) predicts about 400. The excess comes from cache effects once the array no longer fits in L2, plus clock drift
 over runs that each last tens of seconds. The sorted array wins this workload because its two costs are both cheap in practice. The build is
 Timsort, which runs in C, and each extract is an O(1) <code>pop()</code>. The heap instead pays a pure-Python sift-down of about log&#8322;n &asymp; 14 levels per extract.
-The bounds explain the ranking, but they do not explain the constants: those come from the implementation (&sect;4).</p>
+The bounds explain the ranking, but they do not explain the constants: those come from the implementation (Section 4).</p>
 
 <p><b>(b) Insertion order drives the adverse cases</b> (Figure 2).
 <ul>

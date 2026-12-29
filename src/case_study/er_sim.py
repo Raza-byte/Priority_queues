@@ -12,7 +12,7 @@ Model
 Two parts:
 1. ``hand``  - the 10-patient event file data/case_study/er_10_events.txt whose
                treatment order was traced by hand (also asserted in tests).
-2. ``large`` - a seeded 24-hour scenario (~2000 synthetic patients) with an
+2. ``large`` - a seeded 24-hour scenario (1,720 synthetic patients) with an
                evening surge; reports waiting time per triage level and the
                queue length over time, and times every implementation on the
                recorded operation sequence.

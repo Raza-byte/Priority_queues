@@ -45,6 +45,8 @@ class UnsortedArrayPQ(PriorityQueue):
         return best_i
 
     def peek_min(self):
+        if not self._a:
+            raise IndexError("peek from empty priority queue")
         return self._a[self._index_of_min()]
 
     def extract_min(self):
