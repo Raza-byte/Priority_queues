@@ -1,5 +1,5 @@
 algorithm,operations,inserts,extracts,median_ms
-unsorted,3440,1720,1720,21.215
-sorted,3440,1720,1720,3.405
-heap,3440,1720,1720,3.488
-heapq,3440,1720,1720,1.984
+unsorted,3440,1720,1720,5.22
+sorted,3440,1720,1720,0.702
+heap,3440,1720,1720,1.114
+heapq,3440,1720,1720,0.426
